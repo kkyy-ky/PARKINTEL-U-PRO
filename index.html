@@ -4,7 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PARKINTEL-U PRO</title>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- LEAFLET MAP -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
 <style>
 body {font-family:'Segoe UI',sans-serif;margin:0;background:#eef2ff;}
@@ -14,9 +19,9 @@ header {background:linear-gradient(135deg,#1e3a8a,#2563eb);color:white;text-alig
 button {background:#2563eb;color:white;border:none;padding:10px 15px;border-radius:8px;cursor:pointer;margin:5px;}
 input {padding:10px;border-radius:8px;border:1px solid #ccc;margin:5px;}
 .grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;}
-.map {height:200px;background:#dbeafe;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:bold;}
 .status {font-weight:bold;}
 .hidden {display:none;}
+#map {height:300px;border-radius:12px;}
 </style>
 </head>
 
@@ -70,8 +75,8 @@ input {padding:10px;border-radius:8px;border:1px solid #ccc;margin:5px;}
 </div>
 
 <div class="card">
-<h2>Peta Lokasi (Simulasi)</h2>
-<div class="map">MAP PARKIR INTERAKTIF (SIMULASI)</div>
+<h2>Map Parkir Interaktif</h2>
+<div id="map"></div>
 </div>
 
 </div>
@@ -81,6 +86,8 @@ input {padding:10px;border-radius:8px;border:1px solid #ccc;margin:5px;}
 let chart, auto=false, interval;
 const areas=["GKU","TULT","CACUK"];
 let lastData=[];
+let map;
+let markers=[];
 
 function login(){
     const user=document.getElementById("username").value;
@@ -88,6 +95,7 @@ function login(){
     if(user && pass){
         document.getElementById("loginBox").style.display="none";
         document.getElementById("app").classList.remove("hidden");
+        initMap();
     } else {
         document.getElementById("loginStatus").innerText="Login gagal";
     }
@@ -114,7 +122,6 @@ function generateData(){
     });
     document.getElementById("statusArea").innerHTML=html;
 
-    // notif
     if(data.some(v=>v<=5)){
         document.getElementById("notif").innerText="⚠️ Ada area parkir hampir penuh!";
     } else {
@@ -127,6 +134,8 @@ function generateData(){
         data:{labels:areas,datasets:[{label:'Slot Kosong',data:data,backgroundColor:data.map(getColor)}]},
         options:{responsive:true}
     });
+
+    updateMapMarkers(data);
 }
 
 function toggleAuto(){
@@ -143,6 +152,32 @@ function navigate(){
     let max=Math.max(...lastData);
     let index=lastData.indexOf(max);
     document.getElementById("navResult").innerText="Arahkan ke area: "+areas[index];
+}
+
+// MAP
+function initMap(){
+    map = L.map('map').setView([-6.973, 107.630], 16);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+}
+
+function updateMapMarkers(data){
+    markers.forEach(m=>map.removeLayer(m));
+    markers=[];
+
+    const coords = [
+        [-6.973,107.630],
+        [-6.974,107.631],
+        [-6.972,107.629]
+    ];
+
+    data.forEach((v,i)=>{
+        let marker = L.marker(coords[i]).addTo(map)
+        .bindPopup(`${areas[i]}<br>Slot: ${v}<br>Status: ${getText(v)}`);
+        markers.push(marker);
+    });
 }
 </script>
 
