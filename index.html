@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PARKINTEL-U PRO</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {font-family:'Segoe UI',sans-serif;margin:0;background:#eef2ff;}
+header {background:linear-gradient(135deg,#1e3a8a,#2563eb);color:white;text-align:center;padding:20px;}
+.container {max-width:1100px;margin:auto;padding:20px;}
+.card {background:white;padding:20px;margin:15px 0;border-radius:14px;box-shadow:0 6px 14px rgba(0,0,0,0.1);} 
+button {background:#2563eb;color:white;border:none;padding:10px 15px;border-radius:8px;cursor:pointer;margin:5px;}
+input {padding:10px;border-radius:8px;border:1px solid #ccc;margin:5px;}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;}
+.map {height:200px;background:#dbeafe;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:bold;}
+.status {font-weight:bold;}
+.hidden {display:none;}
+</style>
+</head>
+
+<body>
+<header>
+<h1>PARKINTEL-U PRO</h1>
+<p>Smart Parking Campus Advanced System</p>
+</header>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div class="card" id="loginBox">
+<h2>Login User</h2>
+<input type="text" id="username" placeholder="Username">
+<input type="password" id="password" placeholder="Password">
+<br>
+<button onclick="login()">Login</button>
+<p id="loginStatus"></p>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="hidden">
+
+<div class="card">
+<h2>Kontrol</h2>
+<button onclick="generateData()">Update Sekarang</button>
+<button onclick="toggleAuto()">Auto Update</button>
+<p id="autoStatus">Auto: OFF</p>
+</div>
+
+<div class="card">
+<h2>Status Area Parkir</h2>
+<div id="statusArea" class="grid"></div>
+</div>
+
+<div class="card">
+<h2>Grafik Slot Kosong</h2>
+<canvas id="parkingChart"></canvas>
+</div>
+
+<div class="card">
+<h2>Navigasi ke Parkir Terdekat</h2>
+<button onclick="navigate()">Cari Parkir Terdekat</button>
+<p id="navResult"></p>
+</div>
+
+<div class="card">
+<h2>Notifikasi</h2>
+<p id="notif">Belum ada notifikasi</p>
+</div>
+
+<div class="card">
+<h2>Peta Lokasi (Simulasi)</h2>
+<div class="map">MAP PARKIR INTERAKTIF (SIMULASI)</div>
+</div>
+
+</div>
+</div>
+
+<script>
+let chart, auto=false, interval;
+const areas=["GKU","TULT","CACUK"];
+let lastData=[];
+
+function login(){
+    const user=document.getElementById("username").value;
+    const pass=document.getElementById("password").value;
+    if(user && pass){
+        document.getElementById("loginBox").style.display="none";
+        document.getElementById("app").classList.remove("hidden");
+    } else {
+        document.getElementById("loginStatus").innerText="Login gagal";
+    }
+}
+
+function getColor(v){return v>10?'green':v>5?'orange':'red';}
+function getText(v){
+    if(v > 10) return 'Banyak';
+    if(v > 5) return 'Mulai Penuh';
+    return 'Hampir Penuh';
+}
+
+function generateData(){
+    const data=areas.map(()=>Math.floor(Math.random()*20));
+    lastData=data;
+
+    let html="";
+    data.forEach((v,i)=>{
+        html+=`<div class="card">
+        <h3>${areas[i]}</h3>
+        <p>Slot: ${v}</p>
+        <p class="status" style="color:${getColor(v)}">${getText(v)}</p>
+        </div>`;
+    });
+    document.getElementById("statusArea").innerHTML=html;
+
+    // notif
+    if(data.some(v=>v<=5)){
+        document.getElementById("notif").innerText="⚠️ Ada area parkir hampir penuh!";
+    } else {
+        document.getElementById("notif").innerText="Semua area aman";
+    }
+
+    if(chart) chart.destroy();
+    chart=new Chart(document.getElementById('parkingChart'),{
+        type:'bar',
+        data:{labels:areas,datasets:[{label:'Slot Kosong',data:data,backgroundColor:data.map(getColor)}]},
+        options:{responsive:true}
+    });
+}
+
+function toggleAuto(){
+    auto=!auto;
+    document.getElementById("autoStatus").innerText="Auto: "+(auto?"ON":"OFF");
+    if(auto){interval=setInterval(generateData,5000);} else clearInterval(interval);
+}
+
+function navigate(){
+    if(lastData.length===0){
+        document.getElementById("navResult").innerText="Klik update dulu";
+        return;
+    }
+    let max=Math.max(...lastData);
+    let index=lastData.indexOf(max);
+    document.getElementById("navResult").innerText="Arahkan ke area: "+areas[index];
+}
+</script>
+
+</body>
+</html>
